@@ -60,6 +60,27 @@ func TestSearch_PostsToSearchRoute(t *testing.T) {
 	}
 }
 
+func TestSearch_DecodesSearchResultsList(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{
+			"status":         "done",
+			"search_results": []any{map[string]any{"title": "Shoes", "link": "https://a.test", "rank": 1}},
+		})
+	}))
+	defer srv.Close()
+
+	res, err := newDataAPITestAPI(srv).Search(context.Background(), RunSearchRequest{Query: "shoes"})
+	if err != nil {
+		t.Fatalf("Search error: %v", err)
+	}
+	if len(res.SearchResults) != 1 || res.SearchResults[0].Title != "Shoes" {
+		t.Fatalf("search_results = %+v", res.SearchResults)
+	}
+	if len(res.Organic) != 0 {
+		t.Fatalf("organic = %+v", res.Organic)
+	}
+}
+
 func TestMap_SendsPathListsAsArrays(t *testing.T) {
 	var gotPath string
 	var gotBody map[string]any
