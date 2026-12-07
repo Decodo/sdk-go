@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -211,7 +212,7 @@ func fetchIR() (*IR, error) {
 		return nil, fmt.Errorf("no IR versions found")
 	}
 
-	sort.Strings(versions)
+	sort.Slice(versions, func(i, j int) bool { return versionLess(versions[i], versions[j]) })
 	latest := versions[len(versions)-1]
 
 	irURL := fmt.Sprintf("https://storage.googleapis.com/decodo-sdk-config/decodo-ir-v%s.json", latest)
@@ -611,4 +612,19 @@ func main() {
 	}
 
 	fmt.Printf("\nCodegen complete! IR version: %s\n", ir.Version)
+}
+
+func versionLess(left, right string) bool {
+	leftParts, rightParts := strings.Split(left, "."), strings.Split(right, ".")
+	for i := 0; i < len(leftParts) && i < len(rightParts); i++ {
+		l, lErr := strconv.Atoi(leftParts[i])
+		r, rErr := strconv.Atoi(rightParts[i])
+		if lErr != nil || rErr != nil {
+			return left < right
+		}
+		if l != r {
+			return l < r
+		}
+	}
+	return len(leftParts) < len(rightParts)
 }

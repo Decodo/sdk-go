@@ -136,7 +136,7 @@ type MapSiteRequest struct {
 	SelectPaths []string `json:"select_paths,omitempty"`
 	// Valid values: include, only, skip
 	Sitemap *string `json:"sitemap,omitempty"`
-	// Absolute http or https URL to map.
+	// http or https URL to map. A bare domain such as example.com is treated as https://example.com.
 	URL string `json:"url"`
 }
 
@@ -157,12 +157,14 @@ type MapSiteResponseResultsItem struct {
 	// UTC timestamp formatted as "YYYY-MM-DD HH:MM:SS". Not RFC 3339.
 	UpdatedAt string `json:"updated_at"`
 	URL       string `json:"url"`
-	// Present when discovery was incomplete, for example the seed page or the sitemap could not be read, child sitemaps were skipped, or the sitemap file cap was hit. Absent when every source was read in full.
+	// Present when discovery was incomplete, for example the seed page or the sitemap could not be read, child sitemaps were skipped, the sitemap file cap was hit, or the call's time budget (30 seconds) ran out before every fetch finished. Absent when every source was read in full.
 	Warning string `json:"warning,omitempty"`
 }
 
 type MapSiteResponseResultsItemContent struct {
 	Links []MapSiteResponseResultsItemContentLinksItem `json:"links"`
+	// Number of unique links found that passed the filters, before the cut to limit. Can be larger than the number of links returned. Sitemap files stop being fetched once limit is reached, so it is not a count of every page on the site.
+	Total int `json:"total"`
 }
 
 type MapSiteResponseResultsItemContentLinksItem struct {
@@ -170,25 +172,38 @@ type MapSiteResponseResultsItemContentLinksItem struct {
 }
 
 type RunSearchRequest struct {
-	Geo           *string `json:"geo,omitempty"`
-	Gl            *string `json:"gl,omitempty"`
+	// For a key with a search credential, a country name or 2-letter code; a value that is neither is ignored.
+	Geo *string `json:"geo,omitempty"`
+	// For a key with a search credential, a 2-letter country code used when geo is absent.
+	Gl *string `json:"gl,omitempty"`
+	// Ignored for a key with a search credential.
 	InputEncoding *string `json:"input_encoding,omitempty"`
-	Locale        *string `json:"locale,omitempty"`
-	// Not checked to be an integer; forwarded as given.
-	Page  *int    `json:"page,omitempty"`
-	Query string  `json:"query"`
-	URL   *string `json:"url,omitempty"`
-	Uule  *string `json:"uule,omitempty"`
+	// Highest number of results to return; fewer may come back. Used only for a key with a search credential, ignored otherwise.
+	Limit *int `json:"limit,omitempty"`
+	// Ignored for a key with a search credential.
+	Locale *string `json:"locale,omitempty"`
+	// Not checked to be an integer; forwarded as given. Ignored for a key with a search credential, which always gets the first page.
+	Page *int `json:"page,omitempty"`
+	// At most 2048 characters for a key with a search credential.
+	Query string `json:"query"`
+	// Ignored for a key with a search credential.
+	URL *string `json:"url,omitempty"`
+	// Ignored for a key with a search credential.
+	Uule *string `json:"uule,omitempty"`
 }
 
 type RunSearchResponse struct {
 	// Observed empty; populated shape not seen.
-	AnswerBox        map[string]interface{}                 `json:"answer_box,omitempty"`
-	Message          string                                 `json:"message,omitempty"`
-	Organic          []RunSearchResponseOrganicItem         `json:"organic,omitempty"`
-	PeopleAlsoAsk    []RunSearchResponsePeopleAlsoAskItem   `json:"people_also_ask,omitempty"`
-	RelatedSearches  []RunSearchResponseRelatedSearchesItem `json:"related_searches,omitempty"`
-	SearchParameters *RunSearchResponseSearchParameters     `json:"search_parameters,omitempty"`
+	AnswerBox map[string]interface{} `json:"answer_box,omitempty"`
+	Message   string                 `json:"message,omitempty"`
+	// The result list without a search credential.
+	Organic         []RunSearchResponseOrganicItem         `json:"organic,omitempty"`
+	PeopleAlsoAsk   []RunSearchResponsePeopleAlsoAskItem   `json:"people_also_ask,omitempty"`
+	RelatedSearches []RunSearchResponseRelatedSearchesItem `json:"related_searches,omitempty"`
+	// What the search was run with. Without a search credential: engine, query, locale and gl. With one: query, plus geo and limit when applied.
+	SearchParameters *RunSearchResponseSearchParameters `json:"search_parameters,omitempty"`
+	// The result list for a key with a search credential, in place of organic. Read whichever of the two is present.
+	SearchResults []RunSearchResponseSearchResultsItem `json:"search_results,omitempty"`
 	// Set by the vendor, not by scraper-api. Failures arrive as ScrapeFailed or a 500 UpstreamError instead.
 	// Valid values: done, failed
 	Status     string `json:"status,omitempty"`
@@ -201,29 +216,52 @@ type RunSearchResponse struct {
 }
 
 type RunSearchResponseOrganicItem struct {
+	// For a key with a search credential, the first entry of outline.
 	Description  string        `json:"description,omitempty"`
 	Extensions   []interface{} `json:"extensions,omitempty"`
 	Link         string        `json:"link,omitempty"`
 	OriginalLink string        `json:"original_link,omitempty"`
-	Rank         int           `json:"rank,omitempty"`
-	Title        string        `json:"title,omitempty"`
+	// Every snippet for the result. Sent only for a key with a search credential.
+	Outline []string `json:"outline,omitempty"`
+	Rank    int      `json:"rank,omitempty"`
+	Title   string   `json:"title,omitempty"`
 }
 
 type RunSearchResponsePeopleAlsoAskItem struct {
 	Link     string `json:"link,omitempty"`
 	Question string `json:"question"`
+	// Text of the answer, when there is one. Sent only for a key with a search credential.
+	Snippet string `json:"snippet,omitempty"`
+	// Title of the answer, when there is one. Sent only for a key with a search credential.
+	Title string `json:"title,omitempty"`
 }
 
 type RunSearchResponseRelatedSearchesItem struct {
+	// An empty string for a key with a search credential.
 	Link  string `json:"link,omitempty"`
 	Query string `json:"query,omitempty"`
 }
 
 type RunSearchResponseSearchParameters struct {
 	Engine string `json:"engine,omitempty"`
+	// The 2-letter country code the search used.
+	Geo    string `json:"geo,omitempty"`
 	Gl     string `json:"gl,omitempty"`
+	Limit  int    `json:"limit,omitempty"`
 	Locale string `json:"locale,omitempty"`
 	Query  string `json:"query,omitempty"`
+}
+
+type RunSearchResponseSearchResultsItem struct {
+	// For a key with a search credential, the first entry of outline.
+	Description  string        `json:"description,omitempty"`
+	Extensions   []interface{} `json:"extensions,omitempty"`
+	Link         string        `json:"link,omitempty"`
+	OriginalLink string        `json:"original_link,omitempty"`
+	// Every snippet for the result. Sent only for a key with a search credential.
+	Outline []string `json:"outline,omitempty"`
+	Rank    int      `json:"rank,omitempty"`
+	Title   string   `json:"title,omitempty"`
 }
 
 type RunSearchResponseTopStoriesItem struct {
@@ -260,7 +298,7 @@ type StartCrawlRequest struct {
 	SelectPaths []string `json:"select_paths,omitempty"`
 	// Valid values: include, only, skip
 	Sitemap *string `json:"sitemap,omitempty"`
-	// An http or https URL with a host. URLs carrying credentials (user:pass@) are refused.
+	// An http or https URL with a host. A bare domain such as example.com is treated as https://example.com. URLs carrying credentials (user:pass@) are refused.
 	URL string `json:"url"`
 }
 
