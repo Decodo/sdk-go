@@ -44,7 +44,7 @@ type GetCrawlStatusResponse struct {
 	// Why the crawl stopped early. On truncated, max_duration is the deadline and vendor_limit means the vendor kept refusing the account's submissions, quota or request rate. On faulted, no_pages_found means the crawl found nothing to crawl, for example sitemap only on a site without a sitemap.
 	// Valid values: max_duration, vendor_limit, no_pages_found
 	Reason string `json:"reason,omitempty"`
-	// Scrape requests the vendor accepted for this crawl, the billed work. Counts pages, JavaScript retries and sitemap fetches; not results reads.
+	// Scrape requests the vendor accepted for this crawl, the billed work. Counts pages, JavaScript retries, and robots.txt and sitemap fetches; not results reads.
 	Requests int `json:"requests"`
 	// Valid values: include, only, skip
 	SitemapStatus string `json:"sitemap_status"`
@@ -193,7 +193,7 @@ type RunSearchRequest struct {
 }
 
 type RunSearchResponse struct {
-	// Observed empty; populated shape not seen.
+	// Sent only with the legacy organic response, never with search_results. Observed empty; populated shape not seen.
 	AnswerBox map[string]interface{} `json:"answer_box,omitempty"`
 	Message   string                 `json:"message,omitempty"`
 	// The result list without a search credential.
@@ -209,7 +209,7 @@ type RunSearchResponse struct {
 	Status     string `json:"status,omitempty"`
 	StatusCode int    `json:"status_code,omitempty"`
 	TaskID     string `json:"task_id,omitempty"`
-	// An array on the wire, empty when the query has no news; scraper-api's own type calls it an object.
+	// Sent only with the legacy organic response, never with search_results. An array on the wire, empty when the query has no news; scraper-api's own type calls it an object.
 	TopStories []RunSearchResponseTopStoriesItem `json:"top_stories,omitempty"`
 	// Observed as an empty string.
 	URL string `json:"url,omitempty"`
@@ -217,10 +217,12 @@ type RunSearchResponse struct {
 
 type RunSearchResponseOrganicItem struct {
 	// For a key with a search credential, the first entry of outline.
-	Description  string        `json:"description,omitempty"`
-	Extensions   []interface{} `json:"extensions,omitempty"`
-	Link         string        `json:"link,omitempty"`
-	OriginalLink string        `json:"original_link,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Sent only with the legacy organic response, never with search_results.
+	Extensions []interface{} `json:"extensions,omitempty"`
+	Link       string        `json:"link,omitempty"`
+	// Sent only with the legacy organic response, never with search_results.
+	OriginalLink string `json:"original_link,omitempty"`
 	// Every snippet for the result. Sent only for a key with a search credential.
 	Outline []string `json:"outline,omitempty"`
 	Rank    int      `json:"rank,omitempty"`
@@ -228,6 +230,7 @@ type RunSearchResponseOrganicItem struct {
 }
 
 type RunSearchResponsePeopleAlsoAskItem struct {
+	// Sent only with the legacy organic response, never with search_results.
 	Link     string `json:"link,omitempty"`
 	Question string `json:"question"`
 	// Text of the answer, when there is one. Sent only for a key with a search credential.
@@ -237,7 +240,7 @@ type RunSearchResponsePeopleAlsoAskItem struct {
 }
 
 type RunSearchResponseRelatedSearchesItem struct {
-	// An empty string for a key with a search credential.
+	// Sent only with the legacy organic response, never with search_results.
 	Link  string `json:"link,omitempty"`
 	Query string `json:"query,omitempty"`
 }
@@ -254,10 +257,12 @@ type RunSearchResponseSearchParameters struct {
 
 type RunSearchResponseSearchResultsItem struct {
 	// For a key with a search credential, the first entry of outline.
-	Description  string        `json:"description,omitempty"`
-	Extensions   []interface{} `json:"extensions,omitempty"`
-	Link         string        `json:"link,omitempty"`
-	OriginalLink string        `json:"original_link,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Sent only with the legacy organic response, never with search_results.
+	Extensions []interface{} `json:"extensions,omitempty"`
+	Link       string        `json:"link,omitempty"`
+	// Sent only with the legacy organic response, never with search_results.
+	OriginalLink string `json:"original_link,omitempty"`
 	// Every snippet for the result. Sent only for a key with a search credential.
 	Outline []string `json:"outline,omitempty"`
 	Rank    int      `json:"rank,omitempty"`
