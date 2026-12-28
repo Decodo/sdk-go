@@ -19,6 +19,7 @@ const (
 	TargetAutotrader Target = "autotrader"
 	TargetBbb Target = "bbb"
 	TargetBing Target = "bing"
+	TargetBingAiMode Target = "bing_ai_mode"
 	TargetBingSearch Target = "bing_search"
 	TargetChatgpt Target = "chatgpt"
 	TargetGemini Target = "gemini"
@@ -59,6 +60,7 @@ var Targets = []Target{
 	TargetAutotrader,
 	TargetBbb,
 	TargetBing,
+	TargetBingAiMode,
 	TargetBingSearch,
 	TargetChatgpt,
 	TargetGemini,

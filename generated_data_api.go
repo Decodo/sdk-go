@@ -44,7 +44,7 @@ type GetCrawlStatusResponse struct {
 	// Why the crawl stopped early. On truncated, max_duration is the deadline and vendor_limit means the vendor kept refusing the account's submissions, quota or request rate. On faulted, no_pages_found means the crawl found nothing to crawl, for example sitemap only on a site without a sitemap.
 	// Valid values: max_duration, vendor_limit, no_pages_found
 	Reason string `json:"reason,omitempty"`
-	// Scrape requests the vendor accepted for this crawl, the billed work. Counts pages, JavaScript retries and sitemap fetches; not results reads.
+	// Scrape requests the vendor accepted for this crawl, the billed work. Counts pages, JavaScript retries, and robots.txt and sitemap fetches; not results reads.
 	Requests int `json:"requests"`
 	// Valid values: include, only, skip
 	SitemapStatus string `json:"sitemap_status"`

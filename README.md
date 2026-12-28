@@ -341,9 +341,19 @@ func main() {
 
 `GetStatus` returns one of `decodo.TaskStatusPending`, `decodo.TaskStatusDone`, or `decodo.TaskStatusFaulted`. `GetResults` returns `nil` until the results are available.
 
+Some targets are async only: the API refuses them on `Scrape` with a 400, so create them with `ScrapeAsync` or `ScrapeBatch`. `bing_ai_mode` is one of them, and `decodo.TargetMetaMap[target].AsyncOnly` is `true` for each:
+
+```go
+params := decodo.NewBingAiModeParams()
+params.Prompt = decodo.Ptr("What are the top three dog breeds?")
+params.Parse = decodo.Ptr(true)
+
+task, err := client.WebScrapingAPI.ScrapeAsync(ctx, params)
+```
+
 ### Batch scrape
 
-Every target also has a batch constructor, `New<Target>BatchParams()`, where `URL` and `Query` take a slice. Each value becomes its own task:
+Every target also has a batch constructor, `New<Target>BatchParams()`, where `URL`, `Query` and `Prompt` take a slice. Each value becomes its own task:
 
 ```go
 package main
@@ -406,12 +416,12 @@ func main() {
 }
 ```
 
-`batch.ID` identifies the batch itself, and each entry in `batch.Queries` carries the task ID for one input. Poll those exactly as you would an async task. A batch runs against a single target, which the constructor pins for you.
+`batch.ID` identifies the batch itself when the API gives it a numeric id (it stays `0` for a text id such as `batch_<uuid>`), and each entry in `batch.Queries` carries the task ID for one input. Poll those exactly as you would an async task. A batch runs against a single target, which the constructor pins for you.
 
 Two details worth knowing:
 
-- **`URL` and `Query` are the fields that take multiple values**. Every other field keeps the type it has on the regular params struct.
-- **Some targets are async-only for now**. `walmart_product`, `target_product`, `tiktok_shop_product`, `chatgpt`, and `gemini` aren't available through `ScrapeBatch` yet. Use `ScrapeAsync` for those.
+- **`URL`, `Query` and `Prompt` are the fields that take multiple values**. Every other field keeps the type it has on the regular params struct. A prompt target such as `bing_ai_mode` batches its prompts with `NewBingAiModeBatchParams()` and `params.Prompt = []string{...}`.
+- **Some targets are async-only for now**. `walmart_product`, `target_product`, and `tiktok_shop_product` aren't available through `ScrapeBatch` yet. Use `ScrapeAsync` for those.
 - **Batch requests are limited to one per second**. How many inputs a single batch can carry depends on your plan's rate limit.
 - **Batch requests skip schema validation**. The target schema describes single values, so arrays wouldn't pass it. Parameters are still typed at compile time, but a bad value only surfaces as an API error.
 
@@ -556,6 +566,7 @@ Each target takes one primary input field, `URL`, `Query`, `ProductID`, or `Prom
 | --- | --- | --- | --- |
 | `chatgpt` | ChatGPT response for a prompt | `Prompt` | `NewChatgptParams()` |
 | `gemini` | Gemini response for a prompt | `Prompt` | `NewGeminiParams()` |
+| `bing_ai_mode` | Bing AI Mode response for a prompt (async only, use `ScrapeAsync`) | `Prompt` | `NewBingAiModeParams()` |
 | `google_ai_mode` | Google AI Mode response | `Query` | `NewGoogleAiModeParams()` |
 
 ### Other
@@ -669,8 +680,8 @@ Four things to keep in mind:
 
 - [`google_search/`](./examples/web_scraping_api/google_search/), [`amazon_product/`](./examples/web_scraping_api/amazon_product/), [`youtube_search/`](./examples/web_scraping_api/youtube_search/), [`chatgpt/`](./examples/web_scraping_api/chatgpt/), and so on
 - [`universal/`](./examples/web_scraping_api/universal/) for the universal scraper
-- [`async/google_search_async/`](./examples/web_scraping_api/async/google_search_async/) for a task with polling
-- [`batch/google_search_batch/`](./examples/web_scraping_api/batch/google_search_batch/) for a batch task with polling
+- [`async/google_search_async/`](./examples/web_scraping_api/async/google_search_async/) for a task with polling, and [`async/bing_ai_mode_async/`](./examples/web_scraping_api/async/bing_ai_mode_async/) for an async only target
+- [`batch/google_search_batch/`](./examples/web_scraping_api/batch/google_search_batch/) for a batch task with polling, and [`batch/bing_ai_mode_batch/`](./examples/web_scraping_api/batch/bing_ai_mode_batch/) for a batch of prompts
 - [`search/`](./examples/web_scraping_api/search/) and [`map/`](./examples/web_scraping_api/map/) for search and map
 - [`crawl/crawl/`](./examples/web_scraping_api/crawl/crawl/) for a crawl that waits for the result, and [`crawl/crawl_step_by_step/`](./examples/web_scraping_api/crawl/crawl_step_by_step/) for one driven by hand
 

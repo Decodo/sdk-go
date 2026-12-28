@@ -1,5 +1,11 @@
 package decodo
 
+import (
+	"encoding/json"
+	"strconv"
+	"strings"
+)
+
 // ResultEntry represents a single result from a scrape operation.
 type ResultEntry struct {
 	Content                interface{}              `json:"content"`
@@ -53,6 +59,23 @@ type BatchResponse struct {
 	ID      int64               `json:"id,omitempty"`
 	Queries []AsyncTaskResponse `json:"queries,omitempty"`
 	Errors  []map[string]string `json:"errors,omitempty"`
+}
+
+// UnmarshalJSON keeps ID at 0 when the API sends a text id such as "batch_<uuid>".
+func (r *BatchResponse) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		ID      json.RawMessage     `json:"id"`
+		Queries []AsyncTaskResponse `json:"queries"`
+		Errors  []map[string]string `json:"errors"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*r = BatchResponse{Queries: raw.Queries, Errors: raw.Errors}
+	if id, err := strconv.ParseInt(strings.Trim(string(raw.ID), `"`), 10, 64); err == nil {
+		r.ID = id
+	}
+	return nil
 }
 
 // TaskStatus represents the status of an async task.

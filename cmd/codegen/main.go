@@ -33,6 +33,7 @@ type WebScrapingAPIIR struct {
 type IRTarget struct {
 	Group           string          `json:"group"`
 	ResponseFormat  string          `json:"response_format"`
+	AsyncOnly       bool            `json:"async_only"`
 	ParameterSchema json.RawMessage `json:"parameter_schema"`
 }
 
@@ -126,6 +127,8 @@ func toBatchParamsTypeName(targetKey string) string {
 	}
 	return pascal + "BatchParams"
 }
+
+var batchListFields = map[string]bool{"url": true, "query": true, "prompt": true}
 
 func toFieldName(jsonKey string) string {
 	// Handle keys starting with digits - use "F" prefix to make them exported
@@ -368,7 +371,7 @@ func generateParamsFile(ir *IR, outDir string) error {
 		sb.WriteString("}\n\n")
 	}
 
-	// Generate batch param structs (url/query become []string)
+	// Generate batch param structs (url/query/prompt become []string)
 	for _, key := range targetKeys {
 		target := api.Targets[key]
 		batchTypeName := toBatchParamsTypeName(key)
@@ -394,7 +397,7 @@ func generateParamsFile(ir *IR, outDir string) error {
 		for _, propKey := range propKeys {
 			prop := ps.Properties[propKey]
 			var goType string
-			if propKey == "url" || propKey == "query" {
+			if batchListFields[propKey] {
 				goType = "[]string"
 			} else {
 				goType = jsonSchemaTypeToGo(prop)
@@ -454,6 +457,9 @@ func generateParamsFile(ir *IR, outDir string) error {
 		sb.WriteString(fmt.Sprintf("\t%s: {\n", constName))
 		sb.WriteString(fmt.Sprintf("\t\tGroup:          %q,\n", target.Group))
 		sb.WriteString(fmt.Sprintf("\t\tResponseFormat: %q,\n", target.ResponseFormat))
+		if target.AsyncOnly {
+			sb.WriteString("\t\tAsyncOnly:      true,\n")
+		}
 		sb.WriteString(fmt.Sprintf("\t\tParameters:     []string{%s},\n", strings.Join(params, ", ")))
 		sb.WriteString("\t},\n")
 	}

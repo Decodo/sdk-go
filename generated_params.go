@@ -264,6 +264,23 @@ func NewBingParams() *BingParams {
 	return &BingParams{Target: TargetBing}
 }
 
+// BingAiModeParams contains parameters for the bing_ai_mode target.
+type BingAiModeParams struct {
+	Target Target `json:"target"`
+	CallbackURL *string `json:"callback_url,omitempty"`
+	Geo *string `json:"geo,omitempty"`
+	Parse *bool `json:"parse,omitempty"`
+	Prompt *string `json:"prompt,omitempty"`
+}
+
+// GetTarget implements ScrapeRequest.
+func (p *BingAiModeParams) GetTarget() string { return string(p.Target) }
+
+// NewBingAiModeParams creates a new BingAiModeParams with the target pre-set.
+func NewBingAiModeParams() *BingAiModeParams {
+	return &BingAiModeParams{Target: TargetBingAiMode}
+}
+
 // BingSearchParams contains parameters for the bing_search target.
 type BingSearchParams struct {
 	Target Target `json:"target"`
@@ -1090,6 +1107,23 @@ func NewBingBatchParams() *BingBatchParams {
 	return &BingBatchParams{Target: TargetBing}
 }
 
+// BingAiModeBatchParams contains parameters for the bing_ai_mode target (batch mode).
+type BingAiModeBatchParams struct {
+	Target Target `json:"target"`
+	CallbackURL *string `json:"callback_url,omitempty"`
+	Geo *string `json:"geo,omitempty"`
+	Parse *bool `json:"parse,omitempty"`
+	Prompt []string `json:"prompt,omitempty"`
+}
+
+// GetTarget implements ScrapeRequest.
+func (p *BingAiModeBatchParams) GetTarget() string { return string(p.Target) }
+
+// NewBingAiModeBatchParams creates a new BingAiModeBatchParams with the target pre-set.
+func NewBingAiModeBatchParams() *BingAiModeBatchParams {
+	return &BingAiModeBatchParams{Target: TargetBingAiMode}
+}
+
 // BingSearchBatchParams contains parameters for the bing_search target (batch mode).
 type BingSearchBatchParams struct {
 	Target Target `json:"target"`
@@ -1125,7 +1159,7 @@ type ChatgptBatchParams struct {
 	Geo *string `json:"geo,omitempty"`
 	Markdown *bool `json:"markdown,omitempty"`
 	Parse *bool `json:"parse,omitempty"`
-	Prompt *string `json:"prompt,omitempty"`
+	Prompt []string `json:"prompt,omitempty"`
 	Search *bool `json:"search,omitempty"`
 	XHR *bool `json:"xhr,omitempty"`
 }
@@ -1144,7 +1178,7 @@ type GeminiBatchParams struct {
 	CallbackURL *string `json:"callback_url,omitempty"`
 	Geo *string `json:"geo,omitempty"`
 	Parse *bool `json:"parse,omitempty"`
-	Prompt *string `json:"prompt,omitempty"`
+	Prompt []string `json:"prompt,omitempty"`
 	XHR *bool `json:"xhr,omitempty"`
 }
 
@@ -1710,6 +1744,12 @@ var TargetMetaMap = map[Target]*TargetInfo{
 		Group:          "Bing",
 		ResponseFormat: "json",
 		Parameters:     []string{"callback_url", "device_type", "geo", "headless", "locale", "markdown", "page_from", "parse", "session_id", "url", "xhr"},
+	},
+	TargetBingAiMode: {
+		Group:          "AI Tools",
+		ResponseFormat: "json",
+		AsyncOnly:      true,
+		Parameters:     []string{"callback_url", "geo", "parse", "prompt"},
 	},
 	TargetBingSearch: {
 		Group:          "Bing",

@@ -72,6 +72,54 @@ func TestScrapeBatch_SendsQueryAsArray(t *testing.T) {
 	}
 }
 
+func TestScrapeBatch_SendsPromptAsArray(t *testing.T) {
+	var gotPath string
+	var gotBody []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotBody, _ = io.ReadAll(r.Body)
+		writeJSON(w, map[string]any{
+			"id": "batch_caa22f89",
+			"queries": []any{
+				map[string]any{"id": "task_1", "status": "pending"},
+				map[string]any{"id": "task_2", "status": "pending"},
+			},
+		})
+	}))
+	defer srv.Close()
+
+	api := newTestWebScrapingAPI(t, srv)
+	prompts := []string{"What is the capital of Lithuania?", "Who wrote Dune?"}
+
+	for _, params := range []ScrapeRequest{
+		&BingAiModeBatchParams{Target: TargetBingAiMode, Prompt: prompts},
+		&ChatgptBatchParams{Target: TargetChatgpt, Prompt: prompts},
+		&GeminiBatchParams{Target: TargetGemini, Prompt: prompts},
+	} {
+		resp, err := api.ScrapeBatch(context.Background(), params)
+		if err != nil {
+			t.Fatalf("ScrapeBatch(%s) error: %v", params.GetTarget(), err)
+		}
+		if gotPath != scraperAPITaskPath+"/batch" {
+			t.Fatalf("path = %q, want %q", gotPath, scraperAPITaskPath+"/batch")
+		}
+		if resp.ID != 0 || len(resp.Queries) != 2 || resp.Queries[1].ID != "task_2" {
+			t.Fatalf("response = %+v, want two tasks and no numeric id", resp)
+		}
+
+		var payload struct {
+			Target string   `json:"target"`
+			Prompt []string `json:"prompt"`
+		}
+		if err := json.Unmarshal(gotBody, &payload); err != nil {
+			t.Fatalf("unmarshal request body: %v", err)
+		}
+		if payload.Target != params.GetTarget() || len(payload.Prompt) != 2 || payload.Prompt[1] != prompts[1] {
+			t.Fatalf("payload = %+v, want target %s with both prompts", payload, params.GetTarget())
+		}
+	}
+}
+
 func TestScrapeBatch_ParsesNumericBatchID(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// API returns a numeric id — must not panic or error.
