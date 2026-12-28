@@ -22,6 +22,7 @@ type Schema interface {
 type TargetInfo struct {
 	Group          string
 	ResponseFormat string
+	AsyncOnly      bool
 	Parameters     []string
 }
 

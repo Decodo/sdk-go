@@ -50,6 +50,7 @@ type webScrapingIR struct {
 type irTarget struct {
 	Group           string                 `json:"group"`
 	ResponseFormat  string                 `json:"response_format"`
+	AsyncOnly       bool                   `json:"async_only"`
 	ParameterSchema map[string]interface{} `json:"parameter_schema"`
 }
 
@@ -209,6 +210,7 @@ func buildRemoteSchema(ir *remoteIR) (*RemoteSchema, error) {
 		s.targetMeta[key] = &TargetInfo{
 			Group:          target.Group,
 			ResponseFormat: target.ResponseFormat,
+			AsyncOnly:      target.AsyncOnly,
 			Parameters:     params,
 		}
 		s.paramSchemas[key] = target.ParameterSchema
